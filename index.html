@@ -486,6 +486,7 @@ const categories = [
   {id:'kahvaltilar', tr:'Kahvaltılıklar', en:'Breakfasts',    ru:'Завтраки',        emoji:'🍳', img:null},
   {id:'krepler',     tr:'Krepler',        en:'Crepes',         ru:'Блины',            emoji:'🥞', img:null},
   {id:'tatli_krepler',tr:'Tatlı Krepler', en:'Sweet Crepes',   ru:'Сладкие Блины',   emoji:'🍓', img:null},
+  {id:'salatalar',   tr:'Salatalar',      en:'Salads',         ru:'Салаты',           emoji:'🥗', img:null},
   {id:'corbalar',    tr:'Çorbalar',       en:'Soups',          ru:'Супы',             emoji:'🍲', img:null},
   {id:'sicaklar',    tr:'Sıcaklar',       en:'Hot Dishes',     ru:'Горячее',          emoji:'🍽', img:null},
   {id:'pastalar',    tr:'Pastalar',       en:'Cakes',          ru:'Торты',            emoji:'🎂', img:null},
@@ -540,21 +541,28 @@ const menuData = {
     {id:'tk7',tr:'Lotus,Çilek',en:'Lotus & Strawberry',ru:'Лотус,клубника',price:270,img:null},
     {id:'tk8',tr:'Lotus,Çilek,Muz',en:'Lotus, Strawberry & Banana',ru:'Лотус,клубника,банан',price:290,img:null},
   ],
+  salatalar:[
+    {id:'sa1',tr:'Balıklı Rus Salatası',en:'Herring under a Fur Coat',ru:'Сельдь под шубой',price:300,img:null},
+    {id:'sa2',tr:'Akdeniz Salatası',en:'Greek Salad',ru:'Греческий',price:300,img:null},
+    {id:'sa3',tr:'Olivye',en:'Olivier Salad',ru:'Оливье',price:300,img:null},
+    {id:'sa4',tr:'Cesar Salata',en:'Caesar Salad',ru:'Цезарь',price:410,img:null},
+  ],
   corbalar:[
-    {id:'co1',tr:'Borş',en:'Borscht',ru:'Борщ',price:250,img:null},
-    {id:'co2',tr:'Okroşka',en:'Okroshka',ru:'Окрошка',price:250,img:null},
-    {id:'co3',tr:'Tavuklu',en:'Chicken Soup',ru:'Куриный суп',price:250,img:null},
+    {id:'co1',tr:'Borş',en:'Borscht',ru:'Борщ',price:300,img:null},
+    {id:'co2',tr:'Okroşka',en:'Okroshka',ru:'Окрошка',price:300,img:null},
+    {id:'co3',tr:'Tavuklu',en:'Chicken Soup',ru:'Куриный суп',price:300,img:null},
   ],
   sicaklar:[
-    {id:'si1',tr:'Sırniki',en:'Syrniki',ru:'Сырники',price:240,img:null},
-    {id:'si2',tr:'Köfte',en:'Meatballs',ru:'Котлеты',sub:'Karabuğday veya Püre',price:360,img:null},
-    {id:'si3',tr:'Füme Sosis',en:'Smoked Sausage',ru:'Сосиски',price:330,img:null},
-    {id:'si4',tr:'Kıymalı Mantı',en:'Meat Manti',ru:'Пельмени с мясом',price:350,img:null},
-    {id:'si5',tr:'Tavuklu Mantı',en:'Chicken Manti',ru:'Пельмени с курицей',price:320,img:null},
-    {id:'si6',tr:'Hindili Mantı',en:'Turkey Manti',ru:'Пельмени с индейкой',price:330,img:null},
-    {id:'si7',tr:'Patatesli Mantı',en:'Potato Manti',ru:'Вареники с картошкой',price:300,img:null},
-    {id:'si8',tr:'Patates Mantarlı Mantı',en:'Potato & Mushroom Manti',ru:'Вареники картошка грибы',price:310,img:null},
-    {id:'si9',tr:'Peynirli Tatlı Mantı',en:'Sweet Cheese Manti',ru:'Вареники с творогом',price:310,img:null},
+    {id:'si1',tr:'Sırniki',en:'Syrniki',ru:'Сырники',price:300,img:null},
+    {id:'si2',tr:'Köfte',en:'Meatballs',ru:'Котлеты',sub:'Karabuğday veya Püre',price:450,img:null},
+    {id:'si3',tr:'Füme Sosis',en:'Smoked Sausage',ru:'Сосиски',sub:'Karabuğday veya Püre',price:410,img:null},
+    {id:'si4',tr:'Kıymalı Mantı',en:'Meat Manti',ru:'Пельмени с мясом',price:440,img:null},
+    {id:'si5',tr:'Tavuklu Mantı',en:'Chicken Manti',ru:'Пельмени с курицей',price:410,img:null},
+    {id:'si6',tr:'Hindili Mantı',en:'Turkey Manti',ru:'Пельмени с индейкой',price:420,img:null},
+    {id:'si7',tr:'Patatesli Mantı',en:'Potato Manti',ru:'Вареники с картошкой',price:390,img:null},
+    {id:'si8',tr:'Patates Mantarlı Mantı',en:'Potato & Mushroom Manti',ru:'Вареники картошка грибы',price:400,img:null},
+    {id:'si9',tr:'Peynirli Tatlı Mantı',en:'Sweet Cheese Manti',ru:'Вареники с творогом',price:400,img:null},
+    {id:'si10',tr:'Vişneli Mantı',en:'Cherry Manti',ru:'Вареники с вишней',price:450,img:null},
   ],
   pastalar:[
     {id:'pa1',tr:'Medovik',en:'Honey Cake',ru:'Медовик',price:250,img:null},
@@ -724,6 +732,7 @@ function loadSaved() {
   } catch(e) {}
 }
 
+const OLD_PRICES = {"co1": 250, "co2": 250, "co3": 250, "si1": 240, "si2": 360, "si3": 330, "si4": 350, "si5": 320, "si6": 330, "si7": 300, "si8": 310, "si9": 310};
 function applyData(d) {
     if (d.pass) PASS = d.pass;
     if (d.biz) {
@@ -761,7 +770,7 @@ function applyData(d) {
         arr.forEach(s => {
           const item = menuData[catId].find(i=>i.id===s.id);
           if (!item) return;
-          if (s.price!=null) item.price=s.price;
+          if (s.price!=null && !((d.pv||0)<2 && OLD_PRICES[s.id]===s.price)) item.price=s.price;
           if (s.priceS!=null) item.priceS=s.priceS;
           if (s.priceL!=null) item.priceL=s.priceL;
           if (s.img!=null) item.img=s.img;
@@ -782,7 +791,7 @@ function persist() {
     Object.entries(menuData).forEach(([catId,arr]) => {
       items[catId] = arr.map(i=>({id:i.id,price:i.price,priceS:i.priceS,priceL:i.priceL,img:i.img}));
     });
-    const data = JSON.stringify({pass:PASS, biz:bizConfig, social:socialConfig, theme, themeVer:2, catImgs, items, custom:customItems(), order:Object.fromEntries(Object.entries(menuData).map(([c,a])=>[c,a.map(i=>i.id)])), base:(window.PUBLISHED||{}).v||0});
+    const data = JSON.stringify({pass:PASS, biz:bizConfig, social:socialConfig, theme, themeVer:2, pv:2, catImgs, items, custom:customItems(), order:Object.fromEntries(Object.entries(menuData).map(([c,a])=>[c,a.map(i=>i.id)])), base:(window.PUBLISHED||{}).v||0});
     localStorage.setItem(STORE_KEY, data);
   } catch(e) {
     if(e.name==='QuotaExceededError'||e.code===22){
