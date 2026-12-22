@@ -326,7 +326,7 @@ body{font-family:var(--font-main);background:var(--bg);color:var(--text);min-hei
 
       <!-- MAIN TABS -->
       <div class="atabs">
-        <button class="atab active" onclick="switchTab('prices',this)">📋 Fiyatlar</button>
+        <button class="atab active" onclick="switchTab('prices',this)">📋 Menü</button>
         <button class="atab" onclick="switchTab('biz',this)">🏪 İşletme</button>
         <button class="atab" onclick="switchTab('social',this)">🔗 Sosyal Medya</button>
         <button class="atab" onclick="switchTab('theme',this)">🎨 Tema</button>
@@ -489,12 +489,12 @@ const categories = [
   {id:'salatalar',   tr:'Salatalar',      en:'Salads',         ru:'Салаты',           emoji:'🥗', img:null},
   {id:'corbalar',    tr:'Çorbalar',       en:'Soups',          ru:'Супы',             emoji:'🍲', img:null},
   {id:'sicaklar',    tr:'Sıcaklar',       en:'Hot Dishes',     ru:'Горячее',          emoji:'🍽', img:null},
-  {id:'pastalar',    tr:'Pastalar',       en:'Cakes',          ru:'Торты',            emoji:'🎂', img:null},
+  {id:'pastalar',    tr:'Pastalar',       en:'Cakes',          ru:'Торты',            emoji:'🎂', img:null, hidden:true},
   {id:'soslar',      tr:'Soslar',         en:'Sauces',         ru:'Соусы',            emoji:'🫙', img:null},
   {id:'caylar',      tr:'Çaylar',         en:'Teas',           ru:'Чаи',              emoji:'🫖', img:null},
   {id:'kahveler',    tr:'Kahveler',       en:'Coffees',        ru:'Кофе',             emoji:'☕', img:null},
   {id:'soguk_kahve', tr:'Soğuk Kahveler', en:'Iced Coffees',   ru:'Холодный Кофе',   emoji:'🧊', img:null},
-  {id:'frozen',      tr:'Frozen',         en:'Frozen',         ru:'Фрозен',           emoji:'🥤', img:null},
+  {id:'frozen',      tr:'Frozen',         en:'Frozen',         ru:'Фрозен',           emoji:'🥤', img:null, hidden:true},
   {id:'soguk_icecek',tr:'Soğuk İçecekler',en:'Cold Drinks',   ru:'Холодные Напитки', emoji:'🍹', img:null},
 ];
 
@@ -653,54 +653,149 @@ const menuData = {
   ],
 };
 
-// ===== YENİ ÜRÜN + YAYINLAMA =====
-const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
-const customItems = () => Object.fromEntries(Object.entries(menuData).map(([c,a]) => [c, a.filter(i => i.id[0]==='x')]));
+// ===== MENÜ YÖNETİMİ + YAYINLAMA =====
+const clean = t => String(t||'').trim().replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”');
+const plain = t => String(t||'').replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(n)).replace(/"/g,'”');
+let editId = null, showAdd = false, catForm = null, undoState = null;
 
-function addFormHTML(cat) {
-  const f = (id,ph,type) => `<input id="${id}" type="${type||'text'}" placeholder="${ph}" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:6px;border:1px solid #ddd;border-radius:8px;font-size:16px">`;
-  const btn = 'width:100%;padding:12px;border:0;border-radius:10px;font-weight:700;font-size:1rem;cursor:pointer';
-  return `<div style="border:2px dashed #ccc;border-radius:12px;padding:12px;margin-bottom:12px">
-    <div style="font-weight:700;margin-bottom:8px">➕ Yeni ürün: ${cat.tr}</div>
-    ${f('np-tr','Ürün adı (Türkçe)')}${f('np-en','İngilizce ad (boş olabilir)')}${f('np-ru','Rusça ad (boş olabilir)')}
-    ${cat.id==='caylar' ? f('np-s','S fiyatı (₺)','number')+f('np-l','L fiyatı (₺)','number') : f('np-p','Fiyat (₺)','number')}
-    <button style="${btn};background:#1C1917;color:#fff" onclick="addItem()">Ürünü Ekle</button>
-    <button style="${btn};background:#F5C400;margin-top:8px" onclick="exportSite()">📤 Müşteriler için index.html indir</button>
-  </div>`;
+const snapshot = () => ({full:true, pv:2, biz:bizConfig, social:socialConfig, cats:categories, items:menuData});
+const val = id => (document.getElementById(id)||{value:''}).value.trim();
+const curCat = () => categories[adminCatIdx];
+const findItem = id => (menuData[curCat().id]||[]).find(i => i.id===id);
+
+function changed() {
+  try { persist(); } catch(e) { alert('Hafıza dolu. Daha az veya daha küçük fotoğraf kullanın.'); }
+  renderAdminCatTabs(); renderAdminItems(); renderCatGrid();
 }
-function addItem() {
-  const cat = categories[adminCatIdx];
-  const val = id => (document.getElementById(id)||{value:''}).value.trim();
-  const tr = val('np-tr');
-  const item = {id:'x'+Date.now(), tr:esc(tr), en:esc(val('np-en')||tr), ru:esc(val('np-ru')||tr), img:null};
-  if (cat.id==='caylar') { item.priceS = parseInt(val('np-s')); item.priceL = parseInt(val('np-l')); }
-  else item.price = parseInt(val('np-p'));
-  const prices = cat.id==='caylar' ? [item.priceS,item.priceL] : [item.price];
-  if (!tr || !prices.every(p => p>0)) { alert('Ürün adı ve fiyat gerekli.'); return; }
-  menuData[cat.id].push(item);
-  try { persist(); } catch(e) { alert('Hafıza dolu, ürün kaydedilemedi.'); }
-  renderAdminItems();
+function remember() { undoState = JSON.stringify({cats:categories, items:menuData}); }
+function setMenu(cats, items) {
+  categories.splice(0, categories.length, ...cats);
+  Object.keys(menuData).forEach(k => delete menuData[k]);
+  Object.assign(menuData, items);
 }
-function moveItem(id, dir) {
-  const a = menuData[categories[adminCatIdx].id];
-  const i = a.findIndex(x => x.id===id), j = i + dir;
-  if (i<0 || j<0 || j>=a.length) return;
-  [a[i], a[j]] = [a[j], a[i]];
-  try { persist(); } catch(e) { alert('Hafıza dolu, sıra kaydedilemedi.'); }
-  renderAdminItems();
+function undo() {
+  if (!undoState) return;
+  const d = JSON.parse(undoState); undoState = null;
+  setMenu(d.cats, d.items); changed();
 }
+
+function renderAdminCatTabs() {
+  adminCatIdx = Math.max(0, Math.min(adminCatIdx, categories.length-1));
+  document.getElementById('cat-tabs-admin').innerHTML = categories.map((c,i) =>
+    `<button class="atab ${i===adminCatIdx?'active':''}" onclick="selAdminCat(${i})">${c.hidden?'🚫 ':''}${c.tr}</button>`
+  ).join('') + `<button class="atab" onclick="openCatForm('new')">➕ Kategori</button>`;
+}
+function selAdminCat(i) {
+  adminCatIdx = i; editId = null; showAdd = false; catForm = null;
+  renderAdminCatTabs(); renderAdminItems();
+}
+
+const B = 'border:1px solid #ddd;border-radius:8px;background:#fff;color:#1C1917;padding:9px 11px;cursor:pointer;font-size:.9rem';
+const BIG = 'width:100%;border:0;border-radius:10px;padding:12px;font-weight:700;font-size:1rem;cursor:pointer';
+const field = (id,label,v,type) => `<label style="display:block;font-size:.75rem;margin-bottom:6px">${label}<input id="${id}" type="${type||'text'}" value="${v==null?'':plain(v)}" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:16px"></label>`;
+const box = inner => `<div style="border:2px dashed #ccc;border-radius:12px;padding:12px;width:100%;box-sizing:border-box">${inner}</div>`;
+
+function itemForm(it) {
+  const two = it ? it.priceS!=null : curCat().id==='caylar';
+  const moveSel = it ? `<label style="display:block;font-size:.75rem;margin-bottom:6px">Kategori<select id="f-cat" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:16px">${categories.map(c=>`<option value="${c.id}"${c.id===curCat().id?' selected':''}>${c.tr}</option>`).join('')}</select></label>` : '';
+  it = it || {};
+  return box(`<b>${it.id?'✏️ Ürünü düzenle':'➕ Yeni ürün: '+curCat().tr}</b>
+    ${field('f-tr','Ürün adı (Türkçe)',it.tr)}${field('f-en','İngilizce ad (boşsa Türkçe görünür)',it.en)}${field('f-ru','Rusça ad (boşsa Türkçe görünür)',it.ru)}
+    ${field('f-sub','Açıklama (isteğe bağlı)',it.sub)}
+    ${field('f-p','Fiyat (₺), iki boy varsa küçük boy',two?it.priceS:it.price,'number')}
+    ${field('f-l','Büyük boy fiyatı (₺), tek fiyatsa boş bırak',two?it.priceL:'','number')}
+    ${moveSel}
+    ${it.img?`<button style="${B};margin-bottom:8px" onclick="removePhoto('${it.id}')">Fotoğrafı kaldır</button>`:''}
+    <button style="${BIG};background:#1C1917;color:#fff" onclick="saveItem()">Kaydet</button>
+    <button style="${B};width:100%;margin-top:8px" onclick="cancelForms()">Vazgeç</button>`);
+}
+function catFormHTML() {
+  const c = catForm==='new' ? {} : curCat();
+  return box(`<b>${c.id?'✏️ Kategoriyi düzenle':'➕ Yeni kategori'}</b>
+    ${field('c-tr','Kategori adı (Türkçe)',c.tr)}${field('c-en','İngilizce',c.en)}${field('c-ru','Rusça',c.ru)}${field('c-em','Simge (emoji)',c.emoji||'🍽')}
+    ${c.id?`<button style="${B};margin-bottom:8px" onclick="triggerImg('cat','${c.id}')">📷 Kapak resmi</button> ${c.img?`<button style="${B};margin-bottom:8px" onclick="removeCatPhoto()">Resmi kaldır</button>`:''}`:''}
+    <button style="${BIG};background:#1C1917;color:#fff" onclick="saveCat()">Kaydet</button>
+    <button style="${B};width:100%;margin-top:8px" onclick="cancelForms()">Vazgeç</button>`);
+}
+
+function renderAdminItems() {
+  const el = document.getElementById('admin-items-list');
+  const cat = curCat();
+  let h = `<button style="${BIG};background:#F5C400" onclick="exportSite()">📤 Yayınla: index.html indir</button>`;
+  if (undoState) h += `<button style="${B}" onclick="undo()">↩ Son silineni geri al</button>`;
+  if (!cat) { el.innerHTML = h + (catForm ? catFormHTML() : ''); return; }
+  h += `<div style="display:flex;flex-wrap:wrap;gap:6px">
+    <button style="${B}" onclick="openCatForm('edit')">✏️ Kategori</button>
+    <button style="${B}" onclick="toggleCat()">${cat.hidden?'👁 Kategoriyi göster':'🚫 Kategoriyi gizle'}</button>
+    <button style="${B}" onclick="moveCat(-1)">◀</button><button style="${B}" onclick="moveCat(1)">▶</button>
+    <button style="${B};color:#c00" onclick="delCat()">🗑</button></div>`;
+  if (cat.hidden) h += `<div style="color:#c00;font-size:.85rem">Bu kategori gizli, müşteri görmüyor.</div>`;
+  if (catForm) h += catFormHTML();
+  h += showAdd ? itemForm(null) : `<button style="${BIG};background:#1C1917;color:#fff" onclick="openAdd()">➕ Yeni ürün ekle</button>`;
+  h += (menuData[cat.id]||[]).map(it => {
+    if (it.id===editId) return itemForm(it);
+    const price = it.priceS!=null ? `S ₺${it.priceS} · L ₺${it.priceL}` : `₺${it.price}`;
+    return `<div class="a-item" style="flex-wrap:wrap;${it.hidden?'opacity:.55':''}">
+      <div class="a-img" onclick="triggerImg('item','${it.id}')">${it.img?`<img src="${it.img}" alt="">`:`<span>📷</span>`}</div>
+      <div class="a-info"><div class="a-name">${it.tr}</div><div>${price}${it.hidden?' · GİZLİ':''}</div></div>
+      <div style="display:flex;gap:6px;width:100%">
+        <button style="${B};flex:1" onclick="editItem('${it.id}')">✏️ Düzenle</button>
+        <button style="${B}" title="Gizle / göster" onclick="toggleItem('${it.id}')">${it.hidden?'👁':'🚫'}</button>
+        <button style="${B}" onclick="moveItem('${it.id}',-1)">▲</button><button style="${B}" onclick="moveItem('${it.id}',1)">▼</button>
+        <button style="${B};color:#c00" onclick="delItem('${it.id}')">🗑</button>
+      </div></div>`;
+  }).join('');
+  el.innerHTML = h;
+}
+
+function cancelForms() { editId = null; showAdd = false; catForm = null; renderAdminItems(); }
+function openAdd() { showAdd = true; editId = null; catForm = null; renderAdminItems(); }
+function editItem(id) { editId = id; showAdd = false; catForm = null; renderAdminItems(); }
+function openCatForm(mode) { catForm = mode; editId = null; showAdd = false; renderAdminItems(); }
+
+function saveItem() {
+  const tr = clean(val('f-tr')), p = parseInt(val('f-p')), l = parseInt(val('f-l'));
+  if (!tr || !(p>0) || (val('f-l') && !(l>0))) { alert('Ürün adı ve fiyat gerekli.'); return; }
+  const list = menuData[curCat().id];
+  const it = editId ? findItem(editId) : {id:'x'+Date.now(), img:null};
+  Object.assign(it, {tr, en:clean(val('f-en'))||tr, ru:clean(val('f-ru'))||tr, sub:clean(val('f-sub'))});
+  delete it.price; delete it.priceS; delete it.priceL;
+  if (l>0) { it.priceS = p; it.priceL = l; } else it.price = p;
+  if (!editId) list.push(it);
+  else if (val('f-cat') !== curCat().id) { list.splice(list.indexOf(it),1); menuData[val('f-cat')].push(it); }
+  editId = null; showAdd = false; changed();
+}
+function toggleItem(id) { const it = findItem(id); it.hidden = !it.hidden; changed(); }
+function removePhoto(id) { findItem(id).img = null; changed(); }
 function delItem(id) {
-  if (!confirm('Bu ürün silinsin mi?')) return;
-  for (const c in menuData) menuData[c] = menuData[c].filter(i => i.id!==id);
-  persist();
-  renderAdminItems();
+  const it = findItem(id);
+  if (!confirm(plain(it.tr)+' silinsin mi?')) return;
+  remember(); menuData[curCat().id] = menuData[curCat().id].filter(i => i.id!==id); changed();
 }
+function swap(a, i, dir) { const j = i+dir; if (i<0 || j<0 || j>=a.length) return false; [a[i],a[j]] = [a[j],a[i]]; return true; }
+function moveItem(id, dir) { const a = menuData[curCat().id]; if (swap(a, a.findIndex(x=>x.id===id), dir)) changed(); }
+function moveCat(dir) { if (swap(categories, adminCatIdx, dir)) { adminCatIdx += dir; changed(); } }
+function toggleCat() { curCat().hidden = !curCat().hidden; changed(); }
+function removeCatPhoto() { curCat().img = null; changed(); }
+function saveCat() {
+  const tr = clean(val('c-tr'));
+  if (!tr) { alert('Kategori adı gerekli.'); return; }
+  const data = {tr, en:clean(val('c-en'))||tr, ru:clean(val('c-ru'))||tr, emoji:clean(val('c-em'))||'🍽'};
+  if (catForm==='new') {
+    const id = 'k'+Date.now();
+    categories.push({id, img:null, ...data}); menuData[id] = []; adminCatIdx = categories.length-1;
+  } else Object.assign(curCat(), data);
+  catForm = null; changed();
+}
+function delCat() {
+  const c = curCat(), n = (menuData[c.id]||[]).length;
+  if (!confirm(plain(c.tr)+' kategorisi ve içindeki '+n+' ürün silinsin mi?')) return;
+  remember(); categories.splice(adminCatIdx,1); delete menuData[c.id]; changed();
+}
+
 async function exportSite() {
   try {
-    persist();
-    const d = JSON.parse(localStorage.getItem(STORE_KEY));
-    delete d.pass; delete d.theme; delete d.themeVer; delete d.base;
-    d.v = Date.now();
+    const d = {...snapshot(), v:Date.now()};
     const res = await fetch(location.pathname, {cache:'no-store'});
     if (!res.ok) throw new Error(res.status);
     const json = JSON.stringify(d).replace(/</g,'\\u003c');
@@ -753,6 +848,7 @@ function applyData(d) {
       Object.entries(d.theme).forEach(([k,v]) => document.documentElement.style.setProperty(k,v));
     }
     if (d.catImgs) d.catImgs.forEach(({id,img}) => { const c=categories.find(c=>c.id===id); if(c) c.img=img; });
+    if (d.full) { setMenu(d.cats, d.items); return; }
     if (d.custom) {
       Object.entries(d.custom).forEach(([c,arr]) => {
         if (menuData[c]) menuData[c] = menuData[c].filter(i => i.id[0]!=='x').concat(arr.map(i => ({...i})));
@@ -786,12 +882,7 @@ function persist() {
       const v=getComputedStyle(document.documentElement).getPropertyValue(k).trim();
       if(v) theme[k]=v;
     });
-    const catImgs = categories.map(c=>({id:c.id,img:c.img}));
-    const items = {};
-    Object.entries(menuData).forEach(([catId,arr]) => {
-      items[catId] = arr.map(i=>({id:i.id,price:i.price,priceS:i.priceS,priceL:i.priceL,img:i.img}));
-    });
-    const data = JSON.stringify({pass:PASS, biz:bizConfig, social:socialConfig, theme, themeVer:2, pv:2, catImgs, items, custom:customItems(), order:Object.fromEntries(Object.entries(menuData).map(([c,a])=>[c,a.map(i=>i.id)])), base:(window.PUBLISHED||{}).v||0});
+    const data = JSON.stringify({...snapshot(), pass:PASS, theme, themeVer:2, base:(window.PUBLISHED||{}).v||0});
     localStorage.setItem(STORE_KEY, data);
   } catch(e) {
     if(e.name==='QuotaExceededError'||e.code===22){
@@ -891,6 +982,7 @@ function renderSocialBar() {
 function renderCatGrid() {
   const grid = document.getElementById('cat-grid');
   grid.innerHTML = categories.map((cat,i) => {
+    if (cat.hidden) return '';
     const bgHTML = cat.img
       ? `<img class="cat-bg" src="${cat.img}" alt="${cat[lang]}">`
       : `<div class="cat-placeholder">${cat.emoji}</div>`;
@@ -926,14 +1018,14 @@ function openDetail(idx) {
 function renderChips() {
   const el=document.getElementById('dv-chips');
   if(!el) return;
-  el.innerHTML=categories.map((c,i)=>`<button class="chip${i===curDetailCat?' active':''}" onclick="openDetail(${i})">${c[lang]}</button>`).join('');
+  el.innerHTML=categories.map((c,i)=>c.hidden?'':`<button class="chip${i===curDetailCat?' active':''}" onclick="openDetail(${i})">${c[lang]}</button>`).join('');
   const act=el.querySelector('.chip.active');
   if(act) el.scrollLeft += act.getBoundingClientRect().left - el.getBoundingClientRect().left - (el.clientWidth-act.offsetWidth)/2;
 }
 
 function renderDetailItems() {
   const cat=categories[curDetailCat];
-  const items=menuData[cat.id]||[];
+  const items=(menuData[cat.id]||[]).filter(i=>!i.hidden);
   const el=document.getElementById('dv-items');
   el.className='dv-items'+(viewMode==='grid'?' grid':'');
   el.innerHTML=items.map(item=>{
@@ -1002,42 +1094,6 @@ function switchTab(tab, btn) {
   });
 }
 
-// PRICES
-function renderAdminCatTabs() {
-  const el=document.getElementById('cat-tabs-admin');
-  el.innerHTML=categories.map((c,i)=>
-    `<button class="atab ${i===adminCatIdx?'active':''}" onclick="selAdminCat(${i},this)">${c.tr}</button>`
-  ).join('');
-}
-function selAdminCat(i,btn) {
-  adminCatIdx=i;
-  document.querySelectorAll('#cat-tabs-admin .atab').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  renderAdminItems();
-}
-function renderAdminItems() {
-  const cat=categories[adminCatIdx];
-  const items=menuData[cat.id]||[];
-  document.getElementById('admin-items-list').innerHTML=addFormHTML(cat)+items.map(item=>{
-    const imgHTML=item.img?`<img src="${item.img}" alt="">`:`<span>${cat.emoji}</span>`;
-    const priceIn=item.priceS!=null
-      ?`<div class="pinputs">
-          <div class="pg"><label>S (₺)</label><input type="number" value="${item.priceS}" onchange="updP('${item.id}','priceS',this.value)"></div>
-          <div class="pg"><label>L (₺)</label><input type="number" value="${item.priceL}" onchange="updP('${item.id}','priceL',this.value)"></div>
-        </div>`
-      :`<div class="pinputs"><div class="pg"><label>Fiyat (₺)</label><input type="number" value="${item.price}" onchange="updP('${item.id}','price',this.value)"></div></div>`;
-    return `<div class="a-item">
-      <div class="a-img" onclick="triggerImg('item','${item.id}')">
-        ${imgHTML}<div class="a-img-ov">📷 Yükle</div>
-      </div>
-      <div class="a-info"><div class="a-name">${item.tr}</div>${priceIn}${item.id[0]==='x'?`<button style="margin-top:6px;border:0;background:none;color:#c00;cursor:pointer" onclick="delItem('${item.id}')">🗑 Sil</button>`:''}</div>
-      <div style="display:flex;flex-direction:column;gap:6px;margin-left:auto">${[[-1,'▲'],[1,'▼']].map(([d,t])=>`<button style="width:42px;height:36px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer" onclick="moveItem('${item.id}',${d})">${t}</button>`).join('')}</div>
-    </div>`;
-  }).join('');
-}
-function updP(id,field,val) {
-  for(const cat in menuData){const item=menuData[cat].find(i=>i.id===id);if(item){item[field]=parseInt(val)||0;return;}}
-}
 
 // BIZ
 function loadBizInputs() {
@@ -1179,7 +1235,7 @@ function handleImg(ev) {
         return;
       } else if (pendingImgType === 'cat') {
         const cat = categories.find(c => c.id === pendingImgId);
-        if (cat) { cat.img = url; renderCatGrid(); }
+        if (cat) { cat.img = url; renderCatGrid(); renderAdminItems(); }
       } else if (pendingImgType === 'item') {
         for (const cat in menuData) {
           const item = menuData[cat].find(i => i.id === pendingImgId);
