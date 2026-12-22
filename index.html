@@ -428,6 +428,7 @@ body{font-family:var(--font-main);background:var(--bg);color:var(--text);min-hei
   </div>
 </div>
 
+<script id="published">window.PUBLISHED=null;</script>
 <script>
 // ===== STATE =====
 let PASS = 'Crepe2026.';
@@ -644,18 +645,78 @@ const menuData = {
   ],
 };
 
+// ===== YENİ ÜRÜN + YAYINLAMA =====
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#'+c.charCodeAt(0)+';');
+const customItems = () => Object.fromEntries(Object.entries(menuData).map(([c,a]) => [c, a.filter(i => i.id[0]==='x')]));
+
+function addFormHTML(cat) {
+  const f = (id,ph,type) => `<input id="${id}" type="${type||'text'}" placeholder="${ph}" style="width:100%;box-sizing:border-box;padding:10px;margin-bottom:6px;border:1px solid #ddd;border-radius:8px;font-size:16px">`;
+  const btn = 'width:100%;padding:12px;border:0;border-radius:10px;font-weight:700;font-size:1rem;cursor:pointer';
+  return `<div style="border:2px dashed #ccc;border-radius:12px;padding:12px;margin-bottom:12px">
+    <div style="font-weight:700;margin-bottom:8px">➕ Yeni ürün: ${cat.tr}</div>
+    ${f('np-tr','Ürün adı (Türkçe)')}${f('np-en','İngilizce ad (boş olabilir)')}${f('np-ru','Rusça ad (boş olabilir)')}
+    ${cat.id==='caylar' ? f('np-s','S fiyatı (₺)','number')+f('np-l','L fiyatı (₺)','number') : f('np-p','Fiyat (₺)','number')}
+    <button style="${btn};background:#1C1917;color:#fff" onclick="addItem()">Ürünü Ekle</button>
+    <button style="${btn};background:#F5C400;margin-top:8px" onclick="exportSite()">📤 Müşteriler için index.html indir</button>
+  </div>`;
+}
+function addItem() {
+  const cat = categories[adminCatIdx];
+  const val = id => (document.getElementById(id)||{value:''}).value.trim();
+  const tr = val('np-tr');
+  const item = {id:'x'+Date.now(), tr:esc(tr), en:esc(val('np-en')||tr), ru:esc(val('np-ru')||tr), img:null};
+  if (cat.id==='caylar') { item.priceS = parseInt(val('np-s')); item.priceL = parseInt(val('np-l')); }
+  else item.price = parseInt(val('np-p'));
+  const prices = cat.id==='caylar' ? [item.priceS,item.priceL] : [item.price];
+  if (!tr || !prices.every(p => p>0)) { alert('Ürün adı ve fiyat gerekli.'); return; }
+  menuData[cat.id].push(item);
+  try { persist(); } catch(e) { alert('Hafıza dolu, ürün kaydedilemedi.'); }
+  renderAdminItems();
+}
+function delItem(id) {
+  if (!confirm('Bu ürün silinsin mi?')) return;
+  for (const c in menuData) menuData[c] = menuData[c].filter(i => i.id!==id);
+  persist();
+  renderAdminItems();
+}
+async function exportSite() {
+  try {
+    persist();
+    const d = JSON.parse(localStorage.getItem(STORE_KEY));
+    delete d.pass; delete d.theme; delete d.themeVer; delete d.base;
+    d.v = Date.now();
+    const res = await fetch(location.pathname, {cache:'no-store'});
+    if (!res.ok) throw new Error(res.status);
+    const json = JSON.stringify(d).replace(/</g,'\\u003c');
+    const html = (await res.text()).replace(/<script id="published">[\s\S]*?<\/script>/,
+      () => '<script id="published">window.PUBLISHED=' + json + ';<\/script>');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+    a.download = 'index.html';
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch(e) { alert('Dosya indirilemedi. Menüyü internet adresinden açıp tekrar deneyin.'); }
+}
+
 // ===== STORAGE =====
 function loadSaved() {
   try {
+    const pub = window.PUBLISHED;
+    if (pub) applyData(pub);
     const own = localStorage.getItem(STORE_KEY);
     const raw = own || localStorage.getItem('qrmenu_v3');
     if (!raw) return;
-    const d = JSON.parse(raw);
+    let d = JSON.parse(raw);
     if (!own) { // eski ortak kayıt: sadece fotoğraf ve fiyatları al
       const cover = d.biz && d.biz.cover;
       delete d.pass; delete d.social; delete d.theme;
       d.biz = cover ? {cover} : undefined;
     }
+    if (pub && (d.base||0) < pub.v) d = {pass:d.pass}; // yayınlanan dosya daha yeni
+    applyData(d);
+  } catch(e) {}
+}
+
+function applyData(d) {
     if (d.pass) PASS = d.pass;
     if (d.biz) {
       const b = {...d.biz};
@@ -675,6 +736,11 @@ function loadSaved() {
       Object.entries(d.theme).forEach(([k,v]) => document.documentElement.style.setProperty(k,v));
     }
     if (d.catImgs) d.catImgs.forEach(({id,img}) => { const c=categories.find(c=>c.id===id); if(c) c.img=img; });
+    if (d.custom) {
+      Object.entries(d.custom).forEach(([c,arr]) => {
+        if (menuData[c]) menuData[c] = menuData[c].filter(i => i.id[0]!=='x').concat(arr.map(i => ({...i})));
+      });
+    }
     if (d.items) {
       Object.entries(d.items).forEach(([catId,arr]) => {
         if (!menuData[catId]) return;
@@ -688,7 +754,6 @@ function loadSaved() {
         });
       });
     }
-  } catch(e) {}
 }
 
 function persist() {
@@ -703,7 +768,7 @@ function persist() {
     Object.entries(menuData).forEach(([catId,arr]) => {
       items[catId] = arr.map(i=>({id:i.id,price:i.price,priceS:i.priceS,priceL:i.priceL,img:i.img}));
     });
-    const data = JSON.stringify({pass:PASS, biz:bizConfig, social:socialConfig, theme, themeVer:2, catImgs, items});
+    const data = JSON.stringify({pass:PASS, biz:bizConfig, social:socialConfig, theme, themeVer:2, catImgs, items, custom:customItems(), base:(window.PUBLISHED||{}).v||0});
     localStorage.setItem(STORE_KEY, data);
   } catch(e) {
     if(e.name==='QuotaExceededError'||e.code===22){
@@ -930,7 +995,7 @@ function selAdminCat(i,btn) {
 function renderAdminItems() {
   const cat=categories[adminCatIdx];
   const items=menuData[cat.id]||[];
-  document.getElementById('admin-items-list').innerHTML=items.map(item=>{
+  document.getElementById('admin-items-list').innerHTML=addFormHTML(cat)+items.map(item=>{
     const imgHTML=item.img?`<img src="${item.img}" alt="">`:`<span>${cat.emoji}</span>`;
     const priceIn=item.priceS!=null
       ?`<div class="pinputs">
@@ -942,7 +1007,7 @@ function renderAdminItems() {
       <div class="a-img" onclick="triggerImg('item','${item.id}')">
         ${imgHTML}<div class="a-img-ov">📷 Yükle</div>
       </div>
-      <div class="a-info"><div class="a-name">${item.tr}</div>${priceIn}</div>
+      <div class="a-info"><div class="a-name">${item.tr}</div>${priceIn}${item.id[0]==='x'?`<button style="margin-top:6px;border:0;background:none;color:#c00;cursor:pointer" onclick="delItem('${item.id}')">🗑 Sil</button>`:''}</div>
     </div>`;
   }).join('');
 }
