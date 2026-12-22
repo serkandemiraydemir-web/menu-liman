@@ -431,6 +431,7 @@ body{font-family:var(--font-main);background:var(--bg);color:var(--text);min-hei
 <script>
 // ===== STATE =====
 let PASS = 'Crepe2026.';
+const STORE_KEY = 'qrmenu_v3_liman'; // her şubenin kaydı ayrı
 let lang = 'tr';
 let adminLogged = false;
 let adminCatIdx = 0;
@@ -646,9 +647,15 @@ const menuData = {
 // ===== STORAGE =====
 function loadSaved() {
   try {
-    const raw = localStorage.getItem('qrmenu_v3');
+    const own = localStorage.getItem(STORE_KEY);
+    const raw = own || localStorage.getItem('qrmenu_v3');
     if (!raw) return;
     const d = JSON.parse(raw);
+    if (!own) { // eski ortak kayıt: sadece fotoğraf ve fiyatları al
+      const cover = d.biz && d.biz.cover;
+      delete d.pass; delete d.social; delete d.theme;
+      d.biz = cover ? {cover} : undefined;
+    }
     if (d.pass) PASS = d.pass;
     if (d.biz) {
       const b = {...d.biz};
@@ -697,7 +704,7 @@ function persist() {
       items[catId] = arr.map(i=>({id:i.id,price:i.price,priceS:i.priceS,priceL:i.priceL,img:i.img}));
     });
     const data = JSON.stringify({pass:PASS, biz:bizConfig, social:socialConfig, theme, themeVer:2, catImgs, items});
-    localStorage.setItem('qrmenu_v3', data);
+    localStorage.setItem(STORE_KEY, data);
   } catch(e) {
     if(e.name==='QuotaExceededError'||e.code===22){
       throw e; // bubble up to handleImg
@@ -1110,6 +1117,12 @@ loadSaved();
 document.getElementById('admin-overlay').addEventListener('click',e=>{
   if(e.target===document.getElementById('admin-overlay')) closeAdmin();
 });
+</script>
+<script>
+// #admin adresiyle gelince ayar girişini aç
+function adminHash(){ if(location.hash==='#admin'){ selectLang('tr'); openAdmin(); } }
+window.addEventListener('load',adminHash);
+window.addEventListener('hashchange',adminHash);
 </script>
 </body>
 </html>
