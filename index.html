@@ -217,6 +217,39 @@ body{font-family:var(--font-main);background:var(--bg);color:var(--text);min-hei
 .tp-body{font-family:var(--font-main);color:var(--muted);font-size:.85rem;margin-top:4px}
 .tp-btn{background:var(--primary);border-radius:8px;padding:6px 14px;display:inline-block;margin-top:8px;font-family:var(--font-main);font-weight:700;font-size:.82rem;color:#1C1917}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="v1theme">
+:root{--primary:#232B20;--bg:#E4E9DE;--text:#232B20;--muted:#56604F;--line:#D5DCCD;--chip:#EDF0E8;--font-main:'Work Sans',sans-serif;--font-display:'Fraunces',serif}
+body,#lang-screen{background:#E4E9DE}
+#lang-screen .lang-logo{border-radius:4px}
+.lang-btn{border-radius:4px}
+.lang-pills,.lp{border-radius:3px}
+.top-bar{background:#E4E9DE;border:0}
+.tb-logo,.hero,.hero-logo-wrap,.hero-info-block,.menu-label-row,#notice-row{display:none!important}
+.tb-name{font-family:var(--font-display);font-size:22px;font-weight:600}
+.info-card{background:none;margin:0;padding:0;border-radius:0;box-shadow:none}
+#cat-grid{display:block;padding:0;margin:0}
+.m1-head{padding:14px 24px 0;text-align:left}
+.m1-head h1{margin:0;font-family:var(--font-display);font-weight:400;font-size:44px;line-height:1.05}
+.m1-head p{margin:10px 0 0;font-size:13px;color:#47523F}
+.m1-nav{position:sticky;top:var(--top,56px);z-index:20;background:#E4E9DE;display:flex;gap:4px;overflow-x:auto;padding:14px 14px 0;border-bottom:1px solid #B9C3AF;scrollbar-width:none}
+.m1-nav::-webkit-scrollbar{display:none}
+.m1-nav button{flex:none;border:0;border-bottom:3px solid transparent;background:none;color:inherit;font:500 15px var(--font-main);padding:12px 11px;cursor:pointer;white-space:nowrap}
+.m1-nav button.on{color:#A94F66;border-bottom-color:#A94F66;font-weight:600}
+.m1-list{background:#F6F7F2;padding:4px 24px 18px;min-height:50vh;text-align:left}
+.m1-row{display:flex;gap:14px;align-items:center;padding:17px 0;border-bottom:1px solid #D5DCCD}
+.m1-row:last-child{border:0}
+.m1-row img{width:64px;height:64px;object-fit:cover;border-radius:3px;flex:none}
+.m1-body{flex:1;min-width:0}
+.m1-name{font-family:var(--font-display);font-size:20px}
+.m1-sub{font-size:13px;color:#56604F;margin-top:4px}
+.m1-price{font-weight:600;font-size:17px;white-space:nowrap;text-align:right}
+.hero-meta{margin:22px 16px 0}
+.hero-meta,.hero-meta-row,.hero-meta-row .icon,.sb{border-radius:4px!important}
+.social-bar{padding:18px 16px 90px}
+.admin-fab{display:none}
+body.is-admin .admin-fab{display:flex}
+</style>
 </head>
 <body>
 
@@ -844,7 +877,7 @@ function applyData(d) {
     if (d.social) {
       Object.entries(d.social).forEach(([k,v]) => { if (socialConfig[k]) socialConfig[k] = v; });
     }
-    if (d.theme && d.themeVer === 2) {
+    if (d.theme && d.themeVer === 3) {
       Object.entries(d.theme).forEach(([k,v]) => document.documentElement.style.setProperty(k,v));
     }
     if (d.catImgs) d.catImgs.forEach(({id,img}) => { const c=categories.find(c=>c.id===id); if(c) c.img=img; });
@@ -882,7 +915,7 @@ function persist() {
       const v=getComputedStyle(document.documentElement).getPropertyValue(k).trim();
       if(v) theme[k]=v;
     });
-    const data = JSON.stringify({...snapshot(), pass:PASS, theme, themeVer:2, base:(window.PUBLISHED||{}).v||0});
+    const data = JSON.stringify({...snapshot(), pass:PASS, theme, themeVer:3, base:(window.PUBLISHED||{}).v||0});
     localStorage.setItem(STORE_KEY, data);
   } catch(e) {
     if(e.name==='QuotaExceededError'||e.code===22){
@@ -1268,6 +1301,42 @@ document.getElementById('admin-overlay').addEventListener('click',e=>{
 function adminHash(){ if(location.hash==='#admin'){ selectLang('tr'); openAdmin(); } }
 window.addEventListener('load',adminHash);
 window.addEventListener('hashchange',adminHash);
+</script>
+<script id="v1view">
+let curCatId = null;
+function renderCatGrid() {
+  const grid = document.getElementById('cat-grid');
+  const cats = categories.filter(c => !c.hidden);
+  const cat = cats.find(c => c.id===curCatId) || cats[0];
+  if (!cat) { grid.innerHTML = ''; return; }
+  curCatId = cat.id;
+  const note = getNotice();
+  const rows = (menuData[cat.id]||[]).filter(i => !i.hidden).map(i => {
+    const price = i.priceS!=null ? `S ₺${i.priceS}<br>L ₺${i.priceL}` : `₺${i.price}`;
+    const name = i[lang]||i.tr;
+    return `<div class="m1-row">${i.img?`<img src="${i.img}" alt="">`:''}<div class="m1-body"><div class="m1-name">${name}</div>${i.sub?`<div class="m1-sub">${i.sub}</div>`:''}</div><div class="m1-price">${price}</div></div>`;
+  }).join('');
+  const old = grid.querySelector('.m1-nav'), x = old ? old.scrollLeft : 0;
+  grid.innerHTML = `<div class="m1-head"><h1>${cat[lang]||cat.tr}</h1>${note?`<p>${note}</p>`:''}</div>
+    <nav class="m1-nav">${cats.map(c => `<button class="${c.id===cat.id?'on':''}" onclick="pickCat('${c.id}')">${c[lang]||c.tr}</button>`).join('')}</nav>
+    <div class="m1-list">${rows}</div>`;
+  const nav = grid.querySelector('.m1-nav'), on = nav.querySelector('.on');
+  grid.style.setProperty('--top', document.querySelector('.top-bar').offsetHeight + 'px');
+  nav.scrollLeft = x;
+  const a = on.getBoundingClientRect(), b = nav.getBoundingClientRect();
+  if (a.left < b.left+14 || a.right > b.right-14) nav.scrollLeft += a.left - b.left - (b.width-a.width)/2;
+}
+function pickCat(id) {
+  curCatId = id; renderCatGrid();
+  const nav = document.querySelector('.m1-nav'), top = document.querySelector('.top-bar').offsetHeight;
+  if (nav.getBoundingClientRect().top <= top+1) window.scrollTo(0, document.querySelector('.m1-list').offsetTop - top - nav.offsetHeight);
+}
+(() => {
+  const g = document.getElementById('cat-grid');
+  if (location.hash==='#admin') document.body.classList.add('is-admin');
+  g.after(document.getElementById('hero-meta'), document.getElementById('social-bar'));
+  const close = closeAdmin; closeAdmin = () => { close(); if (lang) renderCatGrid(); };
+})();
 </script>
 </body>
 </html>
