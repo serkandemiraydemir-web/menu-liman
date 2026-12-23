@@ -505,7 +505,7 @@ body.is-admin .admin-fab{display:flex}
 <script>
 // ===== STATE =====
 let PASS = 'Crepe2026.';
-const STORE_KEY = 'qrmenu_v3_liman'; // her şubenin kaydı ayrı
+const STORE_KEY = 'qrmenu_v3_guzeloba'; // her şubenin kaydı ayrı
 let lang = 'tr';
 let adminLogged = false;
 let adminCatIdx = 0;
@@ -518,8 +518,8 @@ let pendingImgId = null;
 let bizConfig = {
   name: 'Crepe Cafe',
   slogan: 'delicious food',
-  address: 'Liman mah. Atatürk Bulvarı, M. Bileydi Apt., Konyaaltı, Antalya',
-  phone: '0530 427 71 17',
+  address: 'Güzeloba mah. Muratpaşa, Antalya',
+  phone: '0536 925 20 69',
   hours: '09:00 - 21:30',
   noticeTr: 'SELF-SERVİS — lütfen kasadan sipariş veriniz',
   noticeEn: 'SELF-SERVICE — please order at the counter',
@@ -541,11 +541,11 @@ const SVGS = {
 };
 
 const socialDefs = [
-  { key:'maps',    label:'Google Maps',  icon:SVGS.maps,      cls:'sb-maps',      placeholder:'https://maps.google.com/...',   href: v=>v, default:'https://www.google.com/maps/place/Crepe+Cafe+Liman/@36.8495743,30.6110685,17z/data=!4m6!3m5!1s0x14c3913c2be266d9:0x4d191176cec23441!8m2!3d36.84957!4d30.6136434!16s%2Fg%2F11r7bt5nwc' },
-  { key:'phone',   label:'Telefon',      icon:SVGS.phone,     cls:'sb-phone',     placeholder:'05304277117',                   href: v=>`tel:${v}`, default:'05304277117' },
-  { key:'whatsapp',label:'WhatsApp',     icon:SVGS.whatsapp,  cls:'sb-whatsapp',  placeholder:'905304277117',                  href: v=>`https://wa.me/${v}`, default:'905304277117' },
-  { key:'instagram',label:'Instagram',  icon:SVGS.instagram, cls:'sb-instagram', placeholder:'https://instagram.com/...',     href: v=>v, default:'https://instagram.com/crepecafe_liman' },
-  { key:'facebook',label:'Facebook',    icon:SVGS.facebook,  cls:'sb-facebook',  placeholder:'https://facebook.com/...',      href: v=>v, default:'https://www.facebook.com/364961416697083' },
+  { key:'maps',    label:'Google Maps',  icon:SVGS.maps,      cls:'sb-maps',      placeholder:'https://maps.google.com/...',   href: v=>v, default:'https://maps.google.com/?q=Crepe+Cafe+Güzeloba+Muratpaşa+Antalya' },
+  { key:'phone',   label:'Telefon',      icon:SVGS.phone,     cls:'sb-phone',     placeholder:'05369252069',                   href: v=>`tel:${v}`, default:'05369252069' },
+  { key:'whatsapp',label:'WhatsApp',     icon:SVGS.whatsapp,  cls:'sb-whatsapp',  placeholder:'905369252069',                  href: v=>`https://wa.me/${v}`, default:'905369252069' },
+  { key:'instagram',label:'Instagram',  icon:SVGS.instagram, cls:'sb-instagram', placeholder:'https://instagram.com/...',     href: v=>v, default:'https://instagram.com/crepecafe_guzeloba' },
+  { key:'facebook',label:'Facebook',    icon:SVGS.facebook,  cls:'sb-facebook',  placeholder:'https://facebook.com/...',      href: v=>v, default:'https://www.facebook.com/crepecafe_guzeloba' },
   { key:'web',     label:'Website',     icon:SVGS.web,       cls:'sb-web',       placeholder:'https://...',                   href: v=>v, default:'' },
   { key:'tiktok',  label:'TikTok',      icon:SVGS.tiktok,    cls:'sb-tiktok',    placeholder:'https://tiktok.com/@...',       href: v=>v, default:'' },
   { key:'twitter', label:'Twitter / X', icon:SVGS.twitter,   cls:'sb-twitter',   placeholder:'https://twitter.com/...',       href: v=>v, default:'' },
