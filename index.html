@@ -505,7 +505,7 @@ body.is-admin .admin-fab{display:flex}
 <script>
 // ===== STATE =====
 let PASS = 'Crepe2026.';
-const STORE_KEY = 'qrmenu_v3_guzeloba'; // her şubenin kaydı ayrı
+const STORE_KEY = 'qrmenu_v3_liman'; // her şubenin kaydı ayrı
 let lang = 'tr';
 let adminLogged = false;
 let adminCatIdx = 0;
@@ -518,8 +518,8 @@ let pendingImgId = null;
 let bizConfig = {
   name: 'Crepe Cafe',
   slogan: 'delicious food',
-  address: 'Güzeloba mah. Muratpaşa, Antalya',
-  phone: '0536 925 20 69',
+  address: 'Liman mah. Atatürk Bulvarı, M. Bileydi Apt., Konyaaltı, Antalya',
+  phone: '0530 427 71 17',
   hours: '09:00 - 21:30',
   noticeTr: 'SELF-SERVİS — lütfen kasadan sipariş veriniz',
   noticeEn: 'SELF-SERVICE — please order at the counter',
@@ -541,11 +541,11 @@ const SVGS = {
 };
 
 const socialDefs = [
-  { key:'maps',    label:'Google Maps',  icon:SVGS.maps,      cls:'sb-maps',      placeholder:'https://maps.google.com/...',   href: v=>v, default:'https://maps.google.com/?q=Crepe+Cafe+Güzeloba+Muratpaşa+Antalya' },
-  { key:'phone',   label:'Telefon',      icon:SVGS.phone,     cls:'sb-phone',     placeholder:'05369252069',                   href: v=>`tel:${v}`, default:'05369252069' },
-  { key:'whatsapp',label:'WhatsApp',     icon:SVGS.whatsapp,  cls:'sb-whatsapp',  placeholder:'905369252069',                  href: v=>`https://wa.me/${v}`, default:'905369252069' },
-  { key:'instagram',label:'Instagram',  icon:SVGS.instagram, cls:'sb-instagram', placeholder:'https://instagram.com/...',     href: v=>v, default:'https://instagram.com/crepecafe_guzeloba' },
-  { key:'facebook',label:'Facebook',    icon:SVGS.facebook,  cls:'sb-facebook',  placeholder:'https://facebook.com/...',      href: v=>v, default:'https://www.facebook.com/crepecafe_guzeloba' },
+  { key:'maps',    label:'Google Maps',  icon:SVGS.maps,      cls:'sb-maps',      placeholder:'https://maps.google.com/...',   href: v=>v, default:'https://www.google.com/maps/place/Crepe+Cafe+Liman/@36.8495743,30.6110685,17z/data=!4m6!3m5!1s0x14c3913c2be266d9:0x4d191176cec23441!8m2!3d36.84957!4d30.6136434!16s%2Fg%2F11r7bt5nwc' },
+  { key:'phone',   label:'Telefon',      icon:SVGS.phone,     cls:'sb-phone',     placeholder:'05304277117',                   href: v=>`tel:${v}`, default:'05304277117' },
+  { key:'whatsapp',label:'WhatsApp',     icon:SVGS.whatsapp,  cls:'sb-whatsapp',  placeholder:'905304277117',                  href: v=>`https://wa.me/${v}`, default:'905304277117' },
+  { key:'instagram',label:'Instagram',  icon:SVGS.instagram, cls:'sb-instagram', placeholder:'https://instagram.com/...',     href: v=>v, default:'https://instagram.com/crepecafe_liman' },
+  { key:'facebook',label:'Facebook',    icon:SVGS.facebook,  cls:'sb-facebook',  placeholder:'https://facebook.com/...',      href: v=>v, default:'https://www.facebook.com/364961416697083' },
   { key:'web',     label:'Website',     icon:SVGS.web,       cls:'sb-web',       placeholder:'https://...',                   href: v=>v, default:'' },
   { key:'tiktok',  label:'TikTok',      icon:SVGS.tiktok,    cls:'sb-tiktok',    placeholder:'https://tiktok.com/@...',       href: v=>v, default:'' },
   { key:'twitter', label:'Twitter / X', icon:SVGS.twitter,   cls:'sb-twitter',   placeholder:'https://twitter.com/...',       href: v=>v, default:'' },
@@ -1463,6 +1463,85 @@ saveAll = () => {
     list.splice(pos === '^' ? 0 : list.findIndex(i => i.id === pos) + 1, 0, it);
     changed();
   };
+})();
+</script>
+<style id="v10css">
+#lang-screen .lang-btns{width:220px!important;max-width:70vw;margin:0 auto}
+#lang-screen .lang-btn{width:100%!important;min-height:0!important;padding:11px 18px!important}
+#lang-screen .lang-btn::before{left:5%!important;right:5%!important;top:3px!important;height:46%!important;background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.02))!important}
+</style>
+<script id="v10fix">
+// 1) Açıklamalar seçilen dilde
+const SUB_DICT = {
+  'Poşe Yumurtalı':{en:'With poached egg',ru:'С яйцом пашот'},
+  'Labneli':{en:'With labneh cream cheese',ru:'С сыром лабне'},
+  'Karabuğday veya Püre':{en:'Buckwheat or mashed potatoes',ru:'Гречка или пюре'}
+};
+function subText(i) {
+  if (!i.sub || lang==='tr') return i.sub || '';
+  return (lang==='en' ? i.subEn : i.subRu) || (SUB_DICT[plain(i.sub)]||{})[lang] || i.sub;
+}
+(() => {
+  renderCatGrid = (orig => function () {
+    const saved = [];
+    Object.values(menuData).forEach(a => a.forEach(i => { if (i.sub) { saved.push([i, i.sub]); i.sub = subText(i); } }));
+    try { orig(); } finally { saved.forEach(([i, s]) => i.sub = s); }
+  })(renderCatGrid);
+
+  const form = itemForm;
+  itemForm = it => form(it).replace(/(<label[^>]*>[^<]*<input id="f-sub"[\s\S]*?<\/label>)/, m => m
+    + field('f-sub-en','Açıklama İngilizce', it ? it.subEn || (SUB_DICT[plain(it.sub||'')]||{}).en : '')
+    + field('f-sub-ru','Açıklama Rusça', it ? it.subRu || (SUB_DICT[plain(it.sub||'')]||{}).ru : ''));
+  const save = saveItem;
+  saveItem = () => {
+    if (!document.getElementById('f-sub-en')) return save();
+    const en = clean(val('f-sub-en')), ru = clean(val('f-sub-ru')), id = editId, n = Object.values(menuData).flat().length;
+    save();
+    const all = Object.values(menuData).flat();
+    const it = id ? all.find(i => i.id===id) : (all.length > n ? all.filter(i => i.id[0]==='x').sort((a,b) => b.id.localeCompare(a.id))[0] : null);
+    if (it && editId!==id || it && !id) { it.subEn = en; it.subRu = ru; persist(); }
+  };
+})();
+
+// 2) Ayar butonu: bir kez giriş yapılan cihazda hep görünür (müşteride görünmez)
+(() => {
+  const key = STORE_KEY+'_owner';
+  try { if (localStorage.getItem(key)) document.body.classList.add('is-admin'); } catch(e) {}
+  const login = doLogin;
+  doLogin = () => { login(); if (adminLogged) { document.body.classList.add('is-admin'); try { localStorage.setItem(key,'1'); } catch(e) {} } };
+})();
+
+// 3) Fotoğraflar: tarayıcının küçük hafızası yerine geniş hafızaya (IndexedDB) kaydet
+(() => {
+  const idb = (mode, fn) => new Promise((ok, no) => {
+    const o = indexedDB.open('crepe_menu', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    o.onerror = () => no(o.error);
+    o.onsuccess = () => {
+      const t = o.result.transaction('kv', mode), r = fn(t.objectStore('kv'));
+      t.oncomplete = () => { o.result.close(); ok(r.result); };
+      t.onerror = t.onabort = () => { o.result.close(); no(t.error); };
+    };
+  });
+  const compress = compressImg;
+  compressImg = (url, w, h, q, cb) => compress(url, Math.min(w, pendingImgType==='item'?480:w), Math.min(h, pendingImgType==='item'?480:h), q, cb);
+
+  const local = persist;
+  persist = () => {
+    const theme = {};
+    ['--primary','--bg','--card-bg','--text','--font-main','--font-display'].forEach(k => {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(k).trim(); if (v) theme[k] = v;
+    });
+    const data = JSON.stringify({...snapshot(), pass:PASS, theme, themeVer:3, base:(window.PUBLISHED||{}).v||0});
+    idb('readwrite', s => s.put(data, STORE_KEY)).catch(() => alert('⚠️ Kaydedilemedi, hafıza dolu.'));
+    try { local(); } catch(e) { try { localStorage.removeItem(STORE_KEY); } catch(x) {} }
+  };
+  idb('readonly', s => s.get(STORE_KEY)).then(raw => {
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (window.PUBLISHED && (d.base||0) < window.PUBLISHED.v) return;
+    applyData(d); applyBizInfo(); if (lang) renderAll(); if (adminLogged) { renderAdminCatTabs(); renderAdminItems(); }
+  }).catch(() => {});
 })();
 </script>
 </body>
